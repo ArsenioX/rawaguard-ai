@@ -1,0 +1,127 @@
+
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  --background: #09111f;
+  --surface: #101b2b;
+  --surface-light: #152337;
+  --border: #24354a;
+  --text-primary: #e7eef7;
+  --text-secondary: #91a4ba;
+  --accent: #36c5dc;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text-primary);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: #167d91;
+  color: white;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-label {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.muted {
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* DIGITAL TWIN MAP */
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #101b2b;
+  font-family: Arial, sans-serif;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #101b2b;
+  color: #e7eef7;
+}
+
+.leaflet-popup-content {
+  margin: 12px 14px;
+}
+
+.leaflet-control-attribution {
+  font-size: 9px !important;
+}
+
+
+/* DIGITAL TWIN ANIMATIONS */
+
+.water-flow-line {
+  animation: waterFlow 1.5s linear infinite;
+}
+
+@keyframes waterFlow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -42;
+  }
+}
+
+.flood-hotspot {
+  transition:
+    fill 500ms ease,
+    fill-opacity 500ms ease,
+    stroke 500ms ease;
+}
+
+.night-imagery {
+  filter: brightness(0.62) saturate(0.85);
+}
