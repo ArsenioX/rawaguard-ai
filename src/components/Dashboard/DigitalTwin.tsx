@@ -1,450 +1,77 @@
-
 "use client";
 
 import dynamic from "next/dynamic";
-import {
-  Activity,
-  AlertTriangle,
-  CloudRain,
-  Droplets,
-  Moon,
-  Radio,
-  Sun,
-  Waves,
-  Zap,
-} from "lucide-react";
+import { useState } from "react";
 
-import DataSourceStatus from "./DataSourceStatus";
+import MapLayerControl, {
+  type LayerState,
+} from "@/app/digital-twin/MapLayerControl";
 import { useSimulation } from "@/context/SimulationContext";
+import { SIMULATION_LABEL } from "@/lib/labels";
 
-const MapCanvas = dynamic(
-  () => import("@/components/Dashboard/MapCanvas"),
-  { ssr: false, loading: () => <div className="h-full w-full" /> }
+const loading = () => (
+  <p className="flex h-full items-center justify-center text-ink-muted">
+    Memuat peta…
+  </p>
 );
 
+const MapCanvas = dynamic(() => import("./MapCanvas"), { ssr: false, loading });
+// Baru diunduh saat operator memilih 3D.
+const Map3D = dynamic(() => import("./Map3D"), { ssr: false, loading });
 
-
+// Replika Digital: peta 2D (bawaan) dengan pilihan tampilan 3D.
 export default function DigitalTwin() {
-  const {
-    rainfall,
-    hour,
-    pumpOn,
-    waterLevel,
-    risk,
-    riskColor,
-    isNight,
-    lastUpdated,
-    setRainfall,
-    setHour,
-    setPumpOn,
-  } = useSimulation();
+  const { scenario, waterLevel } = useSimulation();
+  const [view, setView] = useState<"2D" | "3D">("2D");
+  const [layers, setLayers] = useState<LayerState>({
+    flood: true,
+    priority: true,
+    flow: true,
+    devices: true,
+  });
+
+  const View = view === "2D" ? MapCanvas : Map3D;
 
   return (
-    <div className="space-y-4">
-      {/* ENVIRONMENT HEADER */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="section-label text-cyan-400">
-            GEOSPATIAL INTELLIGENCE
-          </p>
-
-          <h2 className="mt-2 text-xl font-bold text-white">
-            Digital Twin Environment
-          </h2>
-
-          <p className="mt-1 text-xs text-slate-400">
-            Integrated hydrological and infrastructure simulation
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-md border border-amber-500/20 bg-amber-500/5 px-3 py-2">
-          <Activity size={14} className="text-amber-400" />
-          <span className="text-[10px] font-bold text-amber-300">
-            SIMULATION MODE
-          </span>
-        </div>
-      </div>
-
-      {/* DATA SOURCE */}
-      <DataSourceStatus
-        mode="SIMULATION"
-        source="Local Demonstration Engine"
-        updatedAt={lastUpdated}
-      />
-
-      {/* SIMULATION INDICATORS */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Indicator
-          label="Water Level"
-          value={waterLevel}
-          unit="cm"
-          icon={Droplets}
-          color="text-sky-400"
-        />
-
-        <Indicator
-          label="Rainfall"
-          value={rainfall}
-          unit="mm"
-          icon={CloudRain}
-          color="text-cyan-400"
-        />
-
-        <Indicator
-          label="Pump Station"
-          value={pumpOn ? "ON" : "OFF"}
-          unit="status"
-          icon={Zap}
-          color={pumpOn ? "text-emerald-400" : "text-red-400"}
-        />
-
-        <Indicator
-          label="Flood Indicator"
-          value={risk}
-          unit="demo"
-          icon={AlertTriangle}
-          color={riskColor}
-        />
-      </div>
-
-      {/* GEOSPATIAL MAP */}
-      <div className="panel overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 p-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Waves size={17} className="text-cyan-400" />
-
-              <h3 className="text-sm font-semibold text-white">
-                Geospatial Operations
-              </h3>
-            </div>
-
-            <p className="mt-1 text-[10px] text-slate-500">
-              Rawa Buaya · Jakarta Barat · Satellite Imagery
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 text-[10px] text-slate-400">
-            {isNight ? (
-              <Moon size={15} className="text-indigo-300" />
-            ) : (
-              <Sun size={15} className="text-amber-300" />
-            )}
-
-            {isNight ? "Night Scenario" : "Day Scenario"}
-          </div>
-        </div>
-
-        <div className="relative h-[460px]">
-          <MapCanvas
-            rainfall={rainfall}
-            waterLevel={waterLevel}
-            pumpOn={pumpOn}
-            isNight={isNight}
-          />
-
-        
-{/* MAP LEGEND */}
-<div className="pointer-events-none absolute bottom-4 left-4 z-[1000] max-w-[210px] rounded-md border border-slate-600 bg-[#0c1726]/95 p-3 shadow-xl">
-  <p className="mb-3 text-[9px] font-bold tracking-wider text-slate-300">
-    DIGITAL TWIN LAYERS
-  </p>
-
-  <Legend color="#8b5cf6" label="Reference location" />
-  <Legend color="#22c55e" label="Demo pump station" />
-  <Legend color="#38bdf8" label="Demo water sensor" />
-  <Legend color="#ef4444" label="Priority boundary (illustrative)" />
-  <Legend color="#f97316" label="Simulated flood extent" />
-  <Legend color="#06b6d4" label="Animated water flow" />
-
-  <div className="mt-3 border-t border-slate-700 pt-2">
-    <p className="text-[8px] leading-relaxed text-amber-300">
-      ALL FLOOD EXTENTS AND DYNAMIC DATA ARE SIMULATED.
-    </p>
-  </div>
-</div>
-
-
-          {/* SIMULATION NOTICE */}
-          <div className="absolute right-4 top-4 z-[1000] rounded border border-amber-500/30 bg-[#101b2b]/95 px-2 py-1.5">
-            <p className="text-[9px] font-bold text-amber-300">
-              ALL DYNAMIC DATA IS SIMULATED
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap justify-between gap-2 border-t border-slate-800 px-4 py-3">
-          <span className="text-[10px] text-slate-500">
-            Satellite imagery · Esri
-          </span>
-
-          <span className="font-mono text-[10px] text-slate-500">
-            Scenario time: {String(hour).padStart(2, "0")}:00 WIB
-          </span>
-        </div>
-      </div>
-
-      {/* SIMULATION CONTROLS */}
-      <div className="grid gap-4 xl:grid-cols-[1.35fr_1fr]">
-        {/* ENVIRONMENT CONTROL */}
-        <section className="panel p-4 md:p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-white">
-                Environmental Scenario
-              </h3>
-
-              <p className="mt-1 text-[10px] text-slate-500">
-                Pengaturan kondisi lingkungan simulasi
-              </p>
-            </div>
-
-            <Radio size={18} className="text-cyan-400" />
-          </div>
-
-          {/* TIME CONTROL */}
-          <div className="mt-6">
-            <div className="flex justify-between">
-              <label className="text-xs text-slate-300">
-                Time of Day
-              </label>
-
-              <span className="font-mono text-sm font-bold text-cyan-400">
-                {String(hour).padStart(2, "0")}:00 WIB
-              </span>
-            </div>
-
-            <input
-              type="range"
-              min="0"
-              max="23"
-              value={hour}
-              onChange={(e) => setHour(Number(e.target.value))}
-              className="mt-4 w-full accent-cyan-400"
-            />
-
-            <div className="mt-2 flex justify-between text-[10px] text-slate-500">
-              <span>00:00</span>
-              <span>06:00</span>
-              <span>12:00</span>
-              <span>18:00</span>
-              <span>23:00</span>
-            </div>
-
-            <div className="mt-5 flex items-center gap-2 rounded-md bg-slate-800/50 p-3">
-              {isNight ? (
-                <Moon size={18} className="text-indigo-300" />
-              ) : (
-                <Sun size={18} className="text-amber-300" />
-              )}
-
-              <div>
-                <p className="text-xs font-semibold text-slate-200">
-                  {isNight
-                    ? "Nighttime Environment"
-                    : "Daytime Environment"}
-                </p>
-
-                <p className="text-[10px] text-slate-500">
-                  Scenario visual based on selected time
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* RAINFALL CONTROL */}
-          <div className="mt-7 border-t border-slate-800 pt-5">
-            <div className="flex justify-between">
-              <label className="text-xs text-slate-300">
-                Rainfall Intensity
-              </label>
-
-              <span className="font-mono text-sm font-bold text-cyan-400">
-                {rainfall} mm
-              </span>
-            </div>
-
-            <input
-              type="range"
-              min="0"
-              max="150"
-              step="5"
-              value={rainfall}
-              onChange={(e) => setRainfall(Number(e.target.value))}
-              className="mt-4 w-full accent-cyan-400"
-            />
-
-            <div className="mt-2 flex justify-between text-[10px] text-slate-500">
-              <span>0 mm</span>
-              <span>75 mm</span>
-              <span>150 mm</span>
-            </div>
-          </div>
-        </section>
-
-        {/* PUMP CONTROL */}
-        <section className="panel p-4 md:p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-white">
-                Infrastructure Simulation
-              </h3>
-
-              <p className="mt-1 text-[10px] text-slate-500">
-                Simulasi kondisi rumah pompa
-              </p>
-            </div>
-
-            <Zap size={18} className="text-emerald-400" />
-          </div>
-
-          <div className="mt-5 rounded-md border border-slate-700 bg-[#0c1726] p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs font-semibold text-slate-200">
-                  Demo Pump Station 01
-                </p>
-
-                <p className="mt-1 text-[10px] text-slate-500">
-                  Simulated operational control
-                </p>
-              </div>
-
-              <span
-                className={`rounded px-2 py-1 text-[9px] font-bold ${
-                  pumpOn
-                    ? "bg-emerald-500/10 text-emerald-400"
-                    : "bg-red-500/10 text-red-400"
-                }`}
-              >
-                {pumpOn ? "RUNNING" : "STOPPED"}
-              </span>
-            </div>
-
-            <div className="mt-5 flex gap-2">
-              <button
-                onClick={() => setPumpOn(true)}
-                className={`flex-1 rounded-md border py-2.5 text-xs font-bold ${
-                  pumpOn
-                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-                    : "border-slate-700 text-slate-400 hover:bg-slate-800"
-                }`}
-              >
-                TURN ON
-              </button>
-
-              <button
-                onClick={() => setPumpOn(false)}
-                className={`flex-1 rounded-md border py-2.5 text-xs font-bold ${
-                  !pumpOn
-                    ? "border-red-500/40 bg-red-500/10 text-red-400"
-                    : "border-slate-700 text-slate-400 hover:bg-slate-800"
-                }`}
-              >
-                TURN OFF
-              </button>
-            </div>
-          </div>
-
-          {/* SIMULATION OUTPUT */}
-          <div className="mt-4 rounded-md border border-slate-700 p-3">
-            <p className="text-[10px] font-bold text-slate-400">
-              SIMULATION OUTPUT
-            </p>
-
-            <div className="mt-3 flex justify-between text-xs">
-              <span className="text-slate-400">
-                Water level
-              </span>
-
-              <span className="font-mono text-slate-200">
-                {waterLevel} cm
-              </span>
-            </div>
-
-            <div className="mt-3 flex justify-between text-xs">
-              <span className="text-slate-400">
-                Risk indicator
-              </span>
-
-              <span className={`font-bold ${riskColor}`}>
-                {risk}
-              </span>
-            </div>
-          </div>
-
-          <p className="mt-4 text-[10px] leading-relaxed text-slate-500">
-            Kontrol ini hanya mengubah model simulasi lokal.
-            Tidak mengendalikan pompa fisik.
-          </p>
-        </section>
-      </div>
-
-      {/* DISCLAIMER */}
-      <div className="rounded-md border border-amber-500/20 bg-amber-500/[0.04] p-3">
-        <p className="text-[10px] leading-relaxed text-amber-200/80">
-          Simulation disclaimer: Nilai muka air dan indikator risiko
-          dihitung menggunakan formula ilustratif. Hasil ini bukan
-          prediksi hidrologi tervalidasi dan tidak boleh digunakan
-          sebagai peringatan banjir operasional.
+    <section className="panel overflow-hidden" aria-labelledby="judul-peta">
+      <div className="px-4 py-3">
+        <h2 id="judul-peta" className="text-lg font-bold">
+          Replika Digital · RT 12 &amp; RT 16 RW 04
+        </h2>
+        <p className="text-sm text-ink-muted">
+          {SIMULATION_LABEL}. Batas wilayah dan genangan bersifat ilustratif.
         </p>
       </div>
-    </div>
-  );
-}
 
-// INDICATOR COMPONENT
-function Indicator({
-  label,
-  value,
-  unit,
-  icon: Icon,
-  color,
-}: {
-  label: string;
-  value: string | number;
-  unit: string;
-  icon: React.ElementType;
-  color: string;
-}) {
-  return (
-    <div className="panel p-4">
-      <div className="flex items-center justify-between">
-        <p className="text-[11px] text-slate-400">{label}</p>
-        <Icon size={17} className={color} />
+      <div className="relative isolate h-[440px] border-t border-line">
+        <View
+          layers={layers}
+          waterLevel={waterLevel}
+          pumpCount={scenario.jumlahPompa}
+        />
+
+        <div
+          role="group"
+          aria-label="Tampilan peta"
+          className="no-print absolute right-3 top-3 z-[1000] flex overflow-hidden rounded-lg border-2 border-brand bg-surface"
+        >
+          {(["2D", "3D"] as const).map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={view === option}
+              onClick={() => setView(option)}
+              className={`min-h-11 min-w-16 px-4 font-bold ${
+                view === option ? "bg-brand text-surface" : "text-brand"
+              }`}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-baseline gap-1.5">
-        <span className={`font-mono text-xl font-bold ${color}`}>
-          {value}
-        </span>
-
-        <span className="text-[10px] text-slate-500">
-          {unit}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// MAP LEGEND COMPONENT
-function Legend({
-  color,
-  label,
-}: {
-  color: string;
-  label: string;
-}) {
-  return (
-    <div className="mb-1.5 flex items-center gap-2">
-      <span
-        className="h-2 w-2 rounded-full"
-        style={{ backgroundColor: color }}
-      />
-
-      <span className="text-[9px] text-slate-300">
-        {label}
-      </span>
-    </div>
+      <MapLayerControl layers={layers} onChange={setLayers} />
+    </section>
   );
 }

@@ -1,94 +1,46 @@
-
 "use client";
 
-import { Marker, Popup } from "react-leaflet";
 import { divIcon } from "leaflet";
+import { Marker, Popup } from "react-leaflet";
 
-interface PumpSensorProps {
-  visible: boolean;
-  pumpOn: boolean;
-  waterLevel: number;
-}
+import { GAUGE_POSITION, PUMP_POSITION } from "@/data/rawaBuayaGeo";
 
-const pumpPosition: [number, number] = [
-  -6.1687, 106.7351,
-];
-
-const sensorPosition: [number, number] = [
-  -6.1705, 106.7332,
-];
-
-function createIcon(
-  symbol: string,
-  label: string,
-  color: string,
-  value: string
-) {
-  return divIcon({
-    className: "custom-device-icon",
-    html: `
-      <div class="device-marker">
-        <div class="device-marker-core" style="--device-color:${color}">
-          <span>${symbol}</span>
-        </div>
-        <div class="device-marker-label">${label}</div>
-        <div class="device-marker-value">${value}</div>
-      </div>
-    `,
-    iconSize: [64, 66],
-    iconAnchor: [32, 28],
-    popupAnchor: [0, -30],
+const pin = (text: string, off = false) =>
+  divIcon({
+    className: "device-icon",
+    html: `<span class="device-pin${off ? " device-pin-off" : ""}">${text}</span>`,
+    iconSize: [0, 0],
   });
-}
 
 export default function PumpSensor({
   visible,
-  pumpOn,
+  pumpCount,
   waterLevel,
-}: PumpSensorProps) {
+}: {
+  visible: boolean;
+  pumpCount: number;
+  waterLevel: number;
+}) {
   if (!visible) return null;
-
-  const pumpIcon = createIcon(
-    "⚡",
-    "PUMP",
-    pumpOn ? "#22c55e" : "#ef4444",
-    pumpOn ? "ON" : "OFF"
-  );
-
-  const sensorIcon = createIcon(
-    "◉",
-    "SENSOR",
-    "#38bdf8",
-    `${waterLevel} cm`
-  );
 
   return (
     <>
       <Marker
-        position={pumpPosition}
-        icon={pumpIcon}
+        position={PUMP_POSITION}
+        icon={pin(`Pompa: ${pumpCount} unit`, pumpCount === 0)}
       >
         <Popup>
-          <strong>Demo Pump Station 01</strong>
+          <strong>Rumah pompa (ilustratif)</strong>
           <br />
-          Status: {pumpOn ? "RUNNING" : "STOPPED"}
-          <br />
-          Lokasi ilustratif.
-          <br />
-          Tidak terhubung ke pompa fisik.
+          {pumpCount} unit aktif dalam skenario. Tidak terhubung ke pompa fisik.
         </Popup>
       </Marker>
 
-      <Marker
-        position={sensorPosition}
-        icon={sensorIcon}
-      >
+      <Marker position={GAUGE_POSITION} icon={pin(`Muka air: ${waterLevel} cm`)}>
         <Popup>
-          <strong>Demo Water Level Sensor</strong>
+          <strong>Titik muka air (ilustratif)</strong>
           <br />
-          Simulated reading: {waterLevel} cm
-          <br />
-          Bukan pengukuran sensor aktual.
+          Angka berasal dari model, bukan pembacaan sensor.
         </Popup>
       </Marker>
     </>

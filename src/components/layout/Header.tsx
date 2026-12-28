@@ -1,93 +1,52 @@
-
 "use client";
 
-import { useEffect, useState } from "react";
-import { Bell, ChevronDown, Clock3, Menu } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Printer, Waves } from "lucide-react";
+
+import { SIMULATION_LABEL } from "@/lib/labels";
+
+const MENU = [
+  { href: "/", label: "Simulasi Harian" },
+  { href: "/atur-skenario", label: "Atur Skenario" },
+];
 
 export default function Header() {
-  const [time, setTime] = useState("--:--:--");
-
-  useEffect(() => {
-    const update = () => {
-      setTime(
-        new Intl.DateTimeFormat("id-ID", {
-          timeZone: "Asia/Jakarta",
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-          hour12: false,
-        }).format(new Date())
-      );
-    };
-
-    update();
-
-    const timer = setInterval(update, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
+  const pathname = usePathname();
 
   return (
-    <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-[#24354a] bg-[#0d1726]/95 px-4 backdrop-blur md:px-7">
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-label="Menu"
-          className="rounded-md border border-slate-700 p-2 text-slate-400 lg:hidden"
-        >
-          <Menu size={19} />
-        </button>
+    <header className="border-b border-line bg-surface">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 md:px-6">
+        <p className="flex items-center gap-2 text-lg font-bold">
+          <Waves className="text-brand" size={26} />
+          RawaGuard AI
+        </p>
 
-        <div>
-          <h2 className="text-base font-bold text-slate-100 md:text-lg">
-            Operations Command Center
-          </h2>
-          <p className="mt-0.5 text-[10px] text-slate-500 md:text-xs">
-            Pusat Kendali dan Pemantauan Banjir
-          </p>
-        </div>
+        <nav aria-label="Menu utama" className="no-print flex gap-1">
+          {MENU.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={pathname === item.href ? "page" : undefined}
+              className={`flex min-h-11 items-center border-b-4 px-4 font-semibold ${
+                pathname === item.href
+                  ? "border-brand text-brand"
+                  : "border-transparent text-ink-muted hover:text-ink"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <button type="button" className="btn no-print ml-auto" onClick={() => window.print()}>
+          <Printer size={17} /> Cetak
+        </button>
       </div>
 
-      <div className="flex items-center gap-3 md:gap-5">
-        <div className="hidden items-center gap-2 border-r border-slate-700 pr-5 sm:flex">
-          <Clock3 size={15} className="text-slate-500" />
-          <span className="font-mono text-xs tabular-nums text-slate-300">
-            WIB {time}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2 rounded-md border border-amber-500/25 bg-amber-500/5 px-2.5 py-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-          <span className="text-[10px] font-bold tracking-wide text-amber-300">
-            DEMO MODE
-          </span>
-        </div>
-
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="relative rounded-md border border-slate-700 p-2 text-slate-400"
-        >
-          <Bell size={17} />
-        </button>
-
-        <div className="hidden items-center gap-2 sm:flex">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full border border-cyan-500/30 bg-cyan-500/10 text-xs font-bold text-cyan-300">
-            OP
-          </div>
-
-          <div className="hidden md:block">
-            <p className="text-xs font-semibold text-slate-200">
-              Operator
-            </p>
-            <p className="text-[10px] text-slate-500">
-              System Administrator
-            </p>
-          </div>
-
-          <ChevronDown size={14} className="text-slate-500" />
-        </div>
-      </div>
+      <p className="border-t border-line bg-risk-moderate-soft px-4 py-1.5 text-center text-sm font-bold text-risk-moderate">
+        {SIMULATION_LABEL}
+      </p>
     </header>
   );
 }

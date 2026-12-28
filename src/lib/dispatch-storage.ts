@@ -1,14 +1,14 @@
+"use client";
+
+import { useMemo, useSyncExternalStore } from "react";
+
+import { indonesiakanKategori } from "@/lib/waterBalance";
 
 export type DispatchStatus =
   | "GENERATED"
   | "REVIEWED"
   | "APPROVED"
   | "DISTRIBUTED";
-
-  export type DispatchSource = {
-  title: string;
-  uri: string;
-};
 
 export type DispatchHistoryItem = {
   id: number;
@@ -18,51 +18,65 @@ export type DispatchHistoryItem = {
   risk: string;
   createdAt: string;
   status: DispatchStatus;
-  sources?: DispatchSource[];
-  searchQueries?: string[];
+  // "gemini" hanya ada pada catatan lama.
+  analysisSource?: "llm" | "gemini" | "local";
+  fallbackReason?: string;
 };
 
 const STORAGE_KEY = "rawaguard-dispatch-history";
 const STORAGE_EVENT = "rawaguard-dispatch-updated";
 
-export function readDispatchHistory(): DispatchHistoryItem[] {
+function parse(raw: string): DispatchHistoryItem[] {
   try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    const parsed = saved ? JSON.parse(saved) : [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
 
-    return Array.isArray(parsed) ? parsed : [];
+    // Catatan lama bisa memuat kategori berbahasa Inggris.
+    return parsed.map((item: DispatchHistoryItem) => ({
+      ...item,
+      risk: indonesiakanKategori(String(item.risk ?? "")),
+      message: indonesiakanKategori(String(item.message ?? "")),
+    }));
   } catch {
-    console.error("Gagal membaca dispatch history.");
     return [];
   }
 }
 
-export function saveDispatchHistory(
-  history: DispatchHistoryItem[]
-) {
+function getSnapshot() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
-
-    window.dispatchEvent(new Event(STORAGE_EVENT));
+    return localStorage.getItem(STORAGE_KEY) ?? "[]";
   } catch {
-    console.error("Gagal menyimpan dispatch history.");
+    return "[]";
   }
 }
 
-export function subscribeDispatchHistory(
-  callback: () => void
-) {
-  const handleStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY || event.key === null) {
-      callback();
-    }
-  };
-
-  window.addEventListener("storage", handleStorage);
+function subscribe(callback: () => void) {
+  window.addEventListener("storage", callback);
   window.addEventListener(STORAGE_EVENT, callback);
 
   return () => {
-    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener("storage", callback);
     window.removeEventListener(STORAGE_EVENT, callback);
   };
+}
+
+export function useDispatchHistory() {
+  const raw = useSyncExternalStore(subscribe, getSnapshot, () => "[]");
+  return useMemo(() => parse(raw), [raw]);
+}
+
+// Mengembalikan false bila peramban menolak penyimpanan.
+export function changeDispatchHistory(
+  change: (items: DispatchHistoryItem[]) => DispatchHistoryItem[]
+) {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(change(parse(getSnapshot())))
+    );
+    window.dispatchEvent(new Event(STORAGE_EVENT));
+    return true;
+  } catch {
+    return false;
+  }
 }
