@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { generateLocalAnalysis, type AnalysisResult } from "@/lib/analysis";
+import { bersihkanAnalisis } from "@/lib/bersihkanTeks";
 import { LlmError, llmModel, requestLlmAnalysis } from "@/lib/llm";
 import { LIMITS, type ParameterSkenario } from "@/lib/waterBalance";
 import { clientIp, takeToken } from "@/lib/rate-limit";
@@ -127,7 +128,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    return success(await requestLlmAnalysis(scenario, apiKey), startedAt);
+    // Aksara non-Latin dibuang sebelum teks dikirim ke frontend.
+    const analysis = bersihkanAnalisis(
+      await requestLlmAnalysis(scenario, apiKey)
+    );
+    return analysis
+      ? success(analysis, startedAt)
+      : fallback("Jawaban model bahasa tidak memakai Bahasa Indonesia.");
   } catch (error) {
     return fallback(
       error instanceof LlmError
